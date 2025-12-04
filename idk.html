@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>KeepCount — Futuristic Focus</title>
+
+<!-- Google Fonts used (fallback to system if blocked) -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;500;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg: #071023;
+    --panel: rgba(255,255,255,0.03);
+    --glass: rgba(255,255,255,0.05);
+    --accent: #6ee7b7;
+    --accent-2: #7c3aed;
+    --text: #e7f0ff;
+    --muted: rgba(231,240,255,0.55);
+    --widget-bg: rgba(10,14,26,0.86);
+    --btn-bg: rgba(255,255,255,0.05);
+    --btn-text: var(--text);
+  }
+
+  /* base */
+  html,body{height:100%;margin:0;font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto; background: radial-gradient(1200px 600px at 10% 20%, rgba(124,58,237,0.12), transparent 8%), radial-gradient(900px 400px at 90% 80%, rgba(110,231,183,0.06), transparent 6%), var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale}
+  .app {max-width:1200px;margin:20px auto;padding:18px;display:flex;gap:18px;align-items:flex-start}
+  header.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px; padding:12px 20px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+  .brand {display:flex;align-items:center;gap:12px}
+  .logo {width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;color:#041022; font-family:"Orbitron",monospace}
+  h1{font-size:18px;margin:0}
+  .top-stats{font-size:14px;color:var(--muted)}
+  .top-controls{display:flex;gap:10px;align-items:center}
+
+  /* layout */
+  .grid {display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:12px;width:100%}
+  .panel{background:var(--panel);padding:16px;border-radius:12px;backdrop-filter: blur(6px);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  .section-title{font-weight:600;margin:0 0 10px 0}
+
+  /* task input */
+  .row{display:flex;gap:8px;align-items:center}
+  .row .flex{flex:1}
+  input[type="text"], input[type="datetime-local"], select {width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+  button.btn {padding:9px 12px;border-radius:10px;border:0;background:var(--btn-bg);color:var(--btn-text);cursor:pointer}
+  button.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#041022;font-weight:700}
+  small.muted{color:var(--muted);font-size:13px}
+
+  /* task list */
+  .tasks{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto;padding-right:6px}
+  .task{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border:1px solid rgba(255,255,255,0.02)}
+  .task .left{display:flex;flex-direction:column;gap:6px}
+  .task .title{font-weight:600}
+  .task .meta{font-size:13px;color:var(--muted)}
+  .task .actions{display:flex;gap:6px}
+
+  /* settings column */
+  .settings .control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .color-input{width:44px;height:34px;border-radius:8px;border:0;padding:0}
+
+  /* floating widget */
+  .floating{position:fixed;right:20px;top:20px;z-index:9999;min-width:260px;max-width:90%;background:var(--widget-bg);border-radius:14px;padding:12px 14px;color:var(--text);box-shadow:0 18px 45px rgba(2,6,23,0.6);cursor:grab;touch-action:none;transition:transform .18s cubic-bezier(.2,.9,.3,1), box-shadow .18s, opacity .18s}
+  .floating.grabbing{cursor:grabbing;transform:scale(0.995);box-shadow:0 26px 60px rgba(2,6,23,0.75)}
+  .floating .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .floating .task-title{font-weight:700;line-height:1.05}
+  .floating .deadline{font-size:12px;color:var(--muted)}
+  .floating .count{font-weight:700;margin-top:8px}
+  .floating .widget-actions{display:flex;gap:8px;margin-top:10px}
+  .floating .small{font-size:13px;color:var(--muted)}
+
+  /* responsive */
+  @media(max-width:960px){
+    .grid{grid-template-columns:1fr}
+    .floating{left:50%;right:auto;transform:translateX(-50%);bottom:16px;top:auto}
+  }
+
+  /* subtle animations */
+  .fade-in {animation:fadeIn .45s both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* small helpers */
+  .muted-small{color:var(--muted);font-size:13px}
+  .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.03),transparent);margin:8px 0;border-radius:2px}
+  .pill{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:13px}
+</style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <header class="topbar panel" style="width:100%;">
+      <div class="brand">
+        <div class="logo">KC</div>
+        <div>
+          <h1>KeepCount</h1>
+          <div class="muted-small">Futuristic Focus — customizable, draggable timer</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="top-stats" id="topStats">💰 0 Coins | 🔥 0-Day Streak</div>
+        <div style="width:8px"></div>
+        <select id="languageSelect" class="pill" title="Language">
+          <option value="id">Indonesia</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="grid" style="width:100%">
+      <!-- LEFT: Task manager -->
+      <div>
+        <div class="panel fade-in" id="mainPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="section-title" id="tasksTitle">Daftar Tugas</div>
+              <div class="muted-small" id="tasksSubtitle">Buat urutan aktivitas digitalmu</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="muted-small" id="modeLabel">Mode</div>
+              <select id="appMode" class="pill">
+                <option value="deadline">Deadline (tanggal & waktu)</option>
+                <option value="timer">Timer saja (durasi)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="row" style="align-items:flex-start;flex-wrap:wrap">
+            <div class="flex" style="min-width:160px">
+              <input id="taskTitle" type="text" placeholder="Nama tugas (mis. Bikin level game)" />
+            </div>
+
+            <!-- deadline or duration UI -->
+            <div id="deadlineWrapper" style="width:250px">
+              <input id="taskDeadline" type="datetime-local" />
+            </div>
+            <div id="durationWrapper" style="display:none;width:200px">
+              <input id="taskDuration" type="text" placeholder="Durasi (menit) — angka saja" />
+            </div>
+
+            <div>
+              <button class="btn primary" id="addTaskBtn">Tambah</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="tasks" id="tasksList" aria-live="polite"></div>
+
+          <div style="height:10px"></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn" id="exportBtn">Export JSON</button>
+            <button class="btn" id="importBtn">Import JSON</button>
+            <input id="importFile" type="file" accept="application/json" style="display:none" />
+            <div class="muted-small">Data disimpan di device (localStorage).</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="panel fade-in settings" id="optPanel">
+          <div class="section-title" id="settingsTitle">Pengaturan & Tema</div>
+
+          <div style="height:8px"></div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="fontLabel">Font</div>
+              <small class="muted-small" id="fontNote">Pilih font</small>
+            </div>
+            <select id="fontSelect" style="min-width:160px">
+              <option value="Poppins">Poppins</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Orbitron">Orbitron</option>
+              <option value="System">System</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="accentLabel">Warna Aksen</div>
+            </div>
+            <input id="accentColor" class="color-input" type="color" value="#6ee7b7" />
+          </div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="bgLabel">Background Utama</div>
+            </div>
+            <input id="bgColor" class="color-input" type="color" value="#071023" />
+          </div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="widgetLabel">Warna Widget</div>
+            </div>
+            <input id="widgetColor" class="color-input" type="color" value="#0a0e1a" />
+          </div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="textLabel">Warna Teks</div>
+            </div>
+            <input id="textColor" class="color-input" type="color" value="#e7f0ff" />
+          </div>
+
+          <div class="divider" style="margin-top:8px;margin-bottom:8px"></div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="formatLabel">Format Tanggal</div>
+              <small class="muted-small" id="formatNote">Pilih tampilannya</small>
+            </div>
+            <select id="dateFormat" style="min-width:160px">
+              <option value="ddmmyy">dd/mm/yy</option>
+              <option value="mmddyy">mm/dd/yy</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div>
+              <div class="muted-small" id="optModeLabel">Web Optimization</div>
+              <small class="muted-small" id="optModeNote">Efficient = hemat resource</small>
+            </div>
+            <select id="perfMode" style="min-width:120px">
+              <option value="perf">Performance</option>
+              <option value="eco">Efficient</option>
+            </select>
+          </div>
+
+          <div style="height:8px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="resetTheme">Reset Tema</button>
+            <button class="btn" id="clearData">Clear Data</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Sidebar settings quick -->
+      <aside>
+        <div class="panel fade-in" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div class="section-title" id="shopTitle">Stats</div>
+            <div class="muted-small" id="coinsDisplay">💰 Coins: <strong id="coinsVal">0</strong></div>
+            <div class="muted-small">🔥 Streak: <strong id="streakVal">0</strong></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div>
+            <div class="section-title" id="langTitle">Language</div>
+            <div class="muted-small">Ubah bahasa UI (disimpan)</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div>
+            <div class="section-title" id="helpTitle">Tips</div>
+            <div class="muted-small">Taruh widget di sudut layar sesuai kenyamanan. Untuk muncul di semua situs, gunakan bookmarklet / extension.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Floating widget -->
+  <div class="floating" id="floatingWidget" role="dialog" aria-live="polite">
+    <div class="head">
+      <div>
+        <div class="task-title" id="widgetTitle">Tidak ada tugas</div>
+        <div class="deadline" id="widgetDeadline">—</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="pill" id="widgetStatsSmall">💰0 | 🔥0</div>
+        <button class="btn" id="hideWidgetBtn" title="Tutup widget">✕</button>
+      </div>
+    </div>
+
+    <div class="count" id="widgetCountdown">—</div>
+
+    <div class="widget-actions">
+      <button class="btn primary" id="widgetDoneBtn">Selesai</button>
+      <button class="btn" id="widgetSkipBtn">Lewati</button>
+    </div>
+
+    <div style="height:6px"></div>
+    <div class="small muted" style="font-size:12px;color:var(--muted)">Tarik untuk pindahkan posisi • Sentuh/drag di mobile</div>
+  </div>
+
+<script>
+/* -----------------------
+   KeepCount — full single-file
+   Features implemented:
+   - Tasks (deadline or duration/timer)
+   - Draggable floating widget with smooth animation (mouse + touch)
+   - Web optimization modes (performance/efficient)
+   - Currency & Streak (saved)
+   - Full customization: fonts, colors, widget color, text color
+   - Language support (id, en)
+   - Date format dd/mm/yy or mm/dd/yy
+   ----------------------- */
+
+(() => {
+  // ---------- Helpers ----------
+  const qs = s => document.querySelector(s);
+  const qsa = s => Array.from(document.querySelectorAll(s));
+  const uid = () => 't_' + Math.random().toString(36).slice(2,9);
+  const saveKey = 'keepcount_state_v4';
+  const settingsKey = 'keepcount_settings_v4';
+
+  // DOM refs
+  const tasksListEl = qs('#tasksList');
+  const addBtn = qs('#addTaskBtn');
+  const titleInput = qs('#taskTitle');
+  const deadlineInput = qs('#taskDeadline');
+  const durationInput = qs('#taskDuration');
+  const modeSelect = qs('#appMode');
+  const deadlineWrapper = qs('#deadlineWrapper');
+  const durationWrapper = qs('#durationWrapper');
+  const floating = qs('#floatingWidget');
+  const widgetTitle = qs('#widgetTitle');
+  const widgetDeadline = qs('#widgetDeadline');
+  const widgetCountdown = qs('#widgetCountdown');
+  const widgetDoneBtn = qs('#widgetDoneBtn');
+  const widgetSkipBtn = qs('#widgetSkipBtn');
+  const hideWidgetBtn = qs('#hideWidgetBtn');
+  const exportBtn = qs('#exportBtn');
+  const importBtn = qs('#importBtn');
+  const importFile = qs('#importFile');
+  const topStats = qs('#topStats');
+  const coinsVal = qs('#coinsVal');
+  const streakVal = qs('#streakVal');
+  const widgetStatsSmall = qs('#widgetStatsSmall');
+  const langSel = qs('#languageSelect');
+
+  // settings DOM
+  const fontSelect = qs('#fontSelect');
+  const accentColor = qs('#accentColor');
+  const bgColor = qs('#bgColor');
+  const widgetColor = qs('#widgetColor');
+  const textColor = qs('#textColor');
+  const dateFormat = qs('#dateFormat');
+  const perfMode = qs('#perfMode');
+  const resetTheme = qs('#resetTheme');
+  const clearData = qs('#clearData');
+
+  // default state
+  let state = {
+    tasks: [], // {id,title,deadlineIso,mode:'deadline'|'timer',durationMin,completed:false}
+    coins: 0,
+    streak: 0,
+    widgetPos: null,
+    widgetHidden: false,
+  };
+
+  let settings = {
+    font: 'Poppins',
+    accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6ee7b7',
+    bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#071023',
+    widgetColor: '#0a0e1a',
+    text: '#e7f0ff',
+    dateFormat: 'ddmmyy',
+    perfMode: 'perf', // perf or eco
+    lang: 'id'
+  };
+
+  // i18n strings
+  const STR = {
+    id: {
+      add: 'Tambah',
+      tasks: 'Daftar Tugas',
+      tasksSub: 'Buat urutan aktivitas digitalmu',
+      modeDeadline: 'Deadline (tanggal & waktu)',
+      modeTimer: 'Timer saja (durasi)',
+      placeholderTitle: 'Nama tugas (mis. Bikin level game)',
+      placeholderDuration: 'Durasi (menit) — angka saja',
+      noTask: 'Tidak ada tugas',
+      done: 'Selesai',
+      skip: 'Lewati',
+      coins: 'Coins',
+      streak: 'Streak',
+      settings: 'Pengaturan & Tema',
+      reset: 'Reset Tema',
+      clear: 'Clear Data',
+      export: 'Export JSON',
+      import: 'Import JSON',
+      optPerf: 'Performance',
+      optEco: 'Efficient',
+      formatDD: 'dd/mm/yy',
+      formatMM: 'mm/dd/yy',
+      language: 'Bahasa'
+    },
+    en: {
+      add: 'Add',
+      tasks: 'Task List',
+      tasksSub: 'Create ordered digital activities',
+      modeDeadline: 'Deadline (date & time)',
+      modeTimer: 'Timer only (duration)',
+      placeholderTitle: 'Task name (eg. Make game level)',
+      placeholderDuration: 'Duration (minutes) — numbers only',
+      noTask: 'No tasks',
+      done: 'Complete',
+      skip: 'Skip',
+      coins: 'Coins',
+      streak: 'Streak',
+      settings: 'Settings & Theme',
+      reset: 'Reset Theme',
+      clear: 'Clear Data',
+      export: 'Export JSON',
+      import: 'Import JSON',
+      optPerf: 'Performance',
+      optEco: 'Efficient',
+      formatDD: 'dd/mm/yy',
+      formatMM: 'mm/dd/yy',
+      language: 'Language'
+    }
+  };
+
+  // ---------- Storage ----------
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(saveKey);
+      if(raw) state = JSON.parse(raw);
+    } catch(e){ console.warn('load state', e); }
+  }
+  function saveState() {
+    try { localStorage.setItem(saveKey, JSON.stringify(state)); } catch(e){ console.warn(e); }
+  }
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(settingsKey);
+      if(raw) settings = JSON.parse(raw);
+    } catch(e){}
+  }
+  function saveSettings() {
+    try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch(e){}
+  }
+
+  // ---------- UI updates ----------
+  function applyThemeToDOM() {
+    document.documentElement.style.setProperty('--accent', settings.accent);
+    document.documentElement.style.setProperty('--accent-2', settings.accent);
+    document.documentElement.style.setProperty('--bg', settings.bg);
+    document.documentElement.style.setProperty('--widget-bg', hexToRgba(settings.widgetColor, 0.88));
+    document.documentElement.style.setProperty('--text', settings.text);
+    // font
+    let f = settings.font;
+    if(f === 'System') {
+      document.body.style.fontFamily = 'system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial';
+    } else {
+      document.body.style.fontFamily = `"${f}", system-ui, -apple-system, Roboto, Arial`;
+    }
+    // widget color direct background
+    floating.style.background = getComputedStyle(document.documentElement).getPropertyValue('--widget-bg');
+  }
+
+  function hexToRgba(hex, a=1) {
+    if(!hex) return `rgba(10,14,26,${a})`;
+    if(hex.startsWith('rgb')) return hex;
+    const c = hex.replace('#','');
+    const r = parseInt(c.substring(0,2),16);
+    const g = parseInt(c.substring(2,4),16);
+    const b = parseInt(c.substring(4,6),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function t(key) {
+    const lang = settings.lang || 'id';
+    return (STR[lang] && STR[lang][key]) ? STR[lang][key] : STR['id'][key] || key;
+  }
+
+  function refreshI18n() {
+    qs('#tasksTitle').textContent = t('tasks');
+    qs('#tasksSubtitle').textContent = t('tasksSub');
+    modeSelect.querySelector('option[value="deadline"]').textContent = t('modeDeadline');
+    modeSelect.querySelector('option[value="timer"]').textContent = t('modeTimer');
+    qs('#addTaskBtn').textContent = t('add');
+    qs('#settingsTitle').textContent = t('settings');
+    qs('#resetTheme').textContent = t('reset');
+    qs('#clearData').textContent = t('clear');
+    exportBtn.textContent = t('export');
+    importBtn.textContent = t('import');
+    qs('#fontLabel').textContent = 'Font';
+    qs('#accentLabel').textContent = 'Warna Aksen';
+    qs('#bgLabel').textContent = 'Background Utama';
+    qs('#widgetLabel').textContent = 'Warna Widget';
+    qs('#textLabel').textContent = 'Warna Teks';
+    qs('#formatLabel').textContent = 'Format Tanggal';
+    dateFormat.querySelector('option[value="ddmmyy"]').textContent = t('formatDD');
+    dateFormat.querySelector('option[value="mmddyy"]').textContent = t('formatMM');
+    qs('#optModeLabel').textContent = 'Web Optimization';
+    perfMode.querySelector('option[value="perf"]').textContent = t('optPerf');
+    perfMode.querySelector('option[value="eco"]').textContent = t('optEco');
+    // placeholder text
+    titleInput.placeholder = t('placeholderTitle');
+    durationInput.placeholder = t('placeholderDuration');
+    qs('#langTitle').textContent = t('language');
+    langSel.value = settings.lang || 'id';
+  }
+
+  function updateTopStats() {
+    topStats.textContent = `💰 ${state.coins} Coins | 🔥 ${state.streak}-Day Streak`;
+    coinsVal.textContent = state.coins;
+    streakVal.textContent = state.streak;
+    widgetStatsSmall.textContent = `💰${state.coins} | 🔥${state.streak}`;
+  }
+
+  function formatDateBySetting(dt) {
+    if(!dt) return '';
+    const d = new Date(dt);
+    if(settings.dateFormat === 'ddmmyy') {
+      const dd = String(d.getDate()).padStart(2,'0');
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const yy = String(d.getFullYear());
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mins = String(d.getMinutes()).padStart(2,'0');
+      return `${dd}/${mm}/${yy} ${hh}:${mins}`;
+    } else {
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      const yy = String(d.getFullYear());
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mins = String(d.getMinutes()).padStart(2,'0');
+      return `${mm}/${dd}/${yy} ${hh}:${mins}`;
+    }
+  }
+
+  function relativeTimeLeftISO(iso) {
+    const now = new Date();
+    const then = new Date(iso);
+    let diff = Math.max(0, then - now);
+    const days = Math.floor(diff / 86400000); diff -= days * 86400000;
+    const hrs = Math.floor(diff / 3600000); diff -= hrs * 3600000;
+    const mins = Math.floor(diff / 60000); diff -= mins * 60000;
+    const secs = Math.floor(diff / 1000);
+    if(days>0) return `${days}d ${hrs}h ${mins}m`;
+    if(hrs>0) return `${hrs}h ${mins}m ${secs}s`;
+    if(mins>0) return `${mins}m ${secs}s`;
+    return `${secs}s`;
+  }
+
+  // ---------- Task rendering ----------
+  function renderTasks() {
+    tasksListEl.innerHTML = '';
+    // sort by soonest deadline
+    state.tasks = state.tasks.sort((a,b) => new Date(a.deadlineIso) - new Date(b.deadlineIso));
+    if(state.tasks.length === 0) {
+      const p = document.createElement('div');
+      p.className = 'muted-small';
+      p.textContent = t('noTask');
+      tasksListEl.appendChild(p);
+      updateWidgetFromNext();
+      return;
+    }
+    state.tasks.forEach(task => {
+      const el = document.createElement('div');
+      el.className = 'task';
+      if(task.completed) { el.style.opacity = 0.6; }
+      const left = document.createElement('div');
+      left.className = 'left';
+      const title = document.createElement('div');
+      title.className = 'title';
+      title.textContent = task.title;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      if(task.mode === 'deadline') meta.textContent = formatDateBySetting(task.deadlineIso);
+      else meta.textContent = `Timer • ${task.durationMin}m`;
+      left.appendChild(title);
+      left.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'btn';
+      doneBtn.textContent = t('done');
+      doneBtn.onclick = () => { completeTask(task.id); };
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn';
+      editBtn.textContent = '✏️';
+      editBtn.onclick = () => { editTaskPopup(task.id); };
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn';
+      delBtn.textContent = '🗑️';
+      delBtn.onclick = () => { deleteTask(task.id); };
+      const skipBtn = document.createElement('button');
+      skipBtn.className = 'btn';
+      skipBtn.textContent = t('skip');
+      skipBtn.onclick = () => { skipTask(task.id); };
+
+      actions.appendChild(doneBtn);
+      actions.appendChild(skipBtn);
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      el.appendChild(left);
+      el.appendChild(actions);
+      tasksListEl.appendChild(el);
+    });
+
+    updateWidgetFromNext();
+  }
+
+  function addTaskFromInput() {
+    const title = titleInput.value.trim();
+    if(!title) return alert('Isi nama tugas.');
+    const mode = modeSelect.value;
+    if(mode === 'deadline') {
+      const dl = deadlineInput.value;
+      if(!dl) return alert('Pilih tanggal & waktu.');
+      const iso = new Date(dl).toISOString();
+      state.tasks.push({ id: uid(), title, mode:'deadline', deadlineIso: iso, durationMin: null, completed:false });
+    } else {
+      const d = Number(durationInput.value);
+      if(!d || isNaN(d) || d<=0) return alert('Masukkan durasi (menit) yang valid.');
+      const iso = new Date(Date.now() + d*60000).toISOString();
+      state.tasks.push({ id: uid(), title, mode:'timer', deadlineIso: iso, durationMin: d, completed:false });
+    }
+    titleInput.value = '';
+    deadlineInput.value = '';
+    durationInput.value = '';
+    saveState();
+    renderTasks();
+    updateTopStats();
+  }
+
+  // ---------- Task actions ----------
+  function completeTask(id) {
+    const t = state.tasks.find(x=>x.id===id);
+    if(!t) return;
+    t.completed = true;
+    // currency + streak
+    state.coins = (state.coins || 0) + 10;
+    state.streak = (state.streak || 0) + 1;
+    saveState();
+    renderTasks();
+    updateTopStats();
+  }
+  function skipTask(id) {
+    const t = state.tasks.find(x=>x.id===id);
+    if(!t) return;
+    // skip = push deadline by +5 minutes (configurable)
+    const d = new Date(t.deadlineIso);
+    d.setMinutes(d.getMinutes() + 5);
+    t.deadlineIso = d.toISOString();
+    saveState();
+    renderTasks();
+  }
+  function deleteTask(id) {
+    state.tasks = state.tasks.filter(x=>x.id!==id);
+    saveState();
+    renderTasks();
+  }
+  function editTaskPopup(id) {
+    const t = state.tasks.find(x=>x.id===id);
+    if(!t) return;
+    const newTitle = prompt('Ubah judul tugas', t.title);
+    if(newTitle != null) t.title = newTitle;
+    if(t.mode === 'deadline') {
+      const newDl = prompt('Ubah deadline (yyyy-mm-ddThh:mm)', t.deadlineIso ? new Date(t.deadlineIso).toISOString().slice(0,16) : '');
+      if(newDl) t.deadlineIso = new Date(newDl).toISOString();
+    } else {
+      const newDur = prompt('Ubah durasi (menit)', t.durationMin || '');
+      if(newDur) {
+        const d = Number(newDur);
+        if(!isNaN(d) && d>0) { t.durationMin = d; t.deadlineIso = new Date(Date.now() + d*60000).toISOString(); }
+      }
+    }
+    saveState();
+    renderTasks();
+  }
+
+  // ---------- Widget logic ----------
+  function getNextPending() {
+    return state.tasks.filter(t=>!t.completed).sort((a,b)=>new Date(a.deadlineIso)-new Date(b.deadlineIso))[0] || null;
+  }
+
+  let widgetActiveId = null;
+  function updateWidgetFromNext() {
+    const next = getNextPending();
+    if(!next) {
+      widgetTitle.textContent = t('noTask');
+      widgetDeadline.textContent = '';
+      widgetCountdown.textContent = '—';
+      widgetActiveId = null;
+      if(!settings.widgetHidden) floating.style.display = 'none';
+      return;
+    }
+    widgetActiveId = next.id;
+    widgetTitle.textContent = next.title;
+    widgetDeadline.textContent = (next.mode === 'deadline') ? formatDateBySetting(next.deadlineIso) : `Timer • ${next.durationMin}m`;
+    floating.style.display = settings.widgetHidden ? 'none' : 'block';
+  }
+
+  // countdown ticker - adjustable by perf mode
+  let tickerInterval = 1000;
+  let tickerTimer = null;
+  function startTicker(){
+    if(tickerTimer) clearInterval(tickerTimer);
+    if(settings.perfMode === 'eco') tickerInterval = 2000; else tickerInterval = 1000;
+    tickerTimer = setInterval(()=> {
+      tickWidget();
+    }, tickerInterval);
+    tickWidget();
+  }
+
+  function tickWidget() {
+    if(!widgetActiveId) { widgetCountdown.textContent = '—'; return; }
+    const t = state.tasks.find(x=>x.id===widgetActiveId);
+    if(!t) { widgetCountdown.textContent = '—'; return; }
+    const now = Date.now();
+    const dl = new Date(t.deadlineIso).getTime();
+    const diff = dl - now;
+    if(diff <= 0) {
+      widgetCountdown.textContent = 'Lewat waktu!';
+      widgetCountdown.style.color = '#ff7b7b';
+      return;
+    } else {
+      widgetCountdown.style.color = '';
+    }
+    // nicer format
+    const days = Math.floor(diff/86400000);
+    const hrs = Math.floor((diff%86400000)/3600000);
+    const mins = Math.floor((diff%3600000)/60000);
+    const secs = Math.floor((diff%60000)/1000);
+    let s = '';
+    if(days>0) s = `${days}d ${hrs}h ${mins}m`;
+    else if(hrs>0) s = `${hrs}h ${mins}m ${secs}s`;
+    else if(mins>0) s = `${mins}m ${secs}s`;
+    else s = `${secs}s`;
+    widgetCountdown.textContent = s;
+  }
+
+  // widget actions
+  widgetDoneBtn.addEventListener('click', ()=> {
+    if(!widgetActiveId) return;
+    completeTask(widgetActiveId);
+  });
+  widgetSkipBtn.addEventListener('click', ()=> {
+    if(!widgetActiveId) return;
+    skipTask(widgetActiveId);
+  });
+  hideWidgetBtn.addEventListener('click', ()=> {
+    settings.widgetHidden = true;
+    floating.style.display = 'none';
+    saveSettings();
+  });
+
+  // ---------- Dragging (smooth) ----------
+  let dragging = false;
+  let pointerId = null;
+  let offset = {x:0,y:0};
+  let targetRect = null;
+
+  // initial restore pos
+  function restoreWidgetPos() {
+    if(state.widgetPos && state.widgetPos.left) {
+      floating.style.left = state.widgetPos.left;
+      floating.style.top = state.widgetPos.top;
+      floating.style.right = 'auto';
+      floating.style.bottom = 'auto';
+    } else {
+      // default: top-right (we already have CSS)
+    }
+  }
+
+  function onPointerDown(e) {
+    // disallow when clicking a button
+    if(e.target.closest('button')) return;
+    dragging = true;
+    floating.classList.add('grabbing');
+    pointerId = e.pointerId;
+    targetRect = floating.getBoundingClientRect();
+    offset.x = e.clientX - targetRect.left;
+    offset.y = e.clientY - targetRect.top;
+    // capture
+    try { floating.setPointerCapture(pointerId); } catch(e){}
+  }
+  function onPointerMove(e) {
+    if(!dragging || e.pointerId !== pointerId) return;
+    const x = e.clientX - offset.x;
+    const y = e.clientY - offset.y;
+    // clamp into viewport with small margin
+    const margin = 8;
+    const w = floating.offsetWidth;
+    const h = floating.offsetHeight;
+    const maxX = window.innerWidth - w - margin;
+    const maxY = window.innerHeight - h - margin;
+    const clampedX = Math.max(margin, Math.min(maxX, x));
+    const clampedY = Math.max(margin, Math.min(maxY, y));
+    // animate smoothly using transform + opacity
+    floating.style.transition = 'none';
+    floating.style.left = clampedX + 'px';
+    floating.style.top = clampedY + 'px';
+    floating.style.right = 'auto';
+    floating.style.bottom = 'auto';
+  }
+  function onPointerUp(e) {
+    if(!dragging || e.pointerId !== pointerId) return;
+    dragging = false;
+    floating.classList.remove('grabbing');
+    try { floating.releasePointerCapture(pointerId); } catch(e){}
+    // save position
+    state.widgetPos = { left: floating.style.left || null, top: floating.style.top || null };
+    saveState();
+    saveSettings();
+  }
+
+  // for touch fallback in some browsers, also support touch events (optional)
+  function addDragHandlers() {
+    floating.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    // mobile touch fallback (just in case)
+    floating.addEventListener('touchstart', e => {
+      if(e.touches && e.touches[0]) {
+        const t = e.touches[0];
+        onPointerDown({ clientX: t.clientX, clientY: t.clientY, pointerId: 'touch', pointerType:'touch', target: e.target, setPointerCapture: ()=>{}, releasePointerCapture:()=>{} });
+      }
+    }, {passive:false});
+  }
+
+  // ---------- Import / Export ----------
+  exportBtn.addEventListener('click', ()=> {
+    const blob = new Blob([JSON.stringify({state,settings},null,2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'keepcount-export.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  importBtn.addEventListener('click', ()=> importFile.click());
+  importFile.addEventListener('change', (ev) => {
+    const f = ev.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if(parsed.state) state = parsed.state;
+        if(parsed.settings) settings = parsed.settings;
+        saveState(); saveSettings();
+        applyThemeToDOM(); refreshUI();
+        renderTasks();
+        alert('Import berhasil.');
+      } catch(e) { alert('File tidak valid.'); }
+    };
+    r.readAsText(f);
+  });
+
+  // ---------- UI events binding ----------
+  addBtn.addEventListener('click', addTaskFromInput);
+  modeSelect.addEventListener('change', ()=> {
+    if(modeSelect.value === 'deadline') {
+      deadlineWrapper.style.display = '';
+      durationWrapper.style.display = 'none';
+    } else {
+      deadlineWrapper.style.display = 'none';
+      durationWrapper.style.display = '';
+    }
+  });
+
+  // settings inputs
+  fontSelect.addEventListener('change', ()=> { settings.font = fontSelect.value; applyThemeToDOM(); saveSettings(); });
+  accentColor.addEventListener('input', ()=> { settings.accent = accentColor.value; applyThemeToDOM(); saveSettings(); });
+  bgColor.addEventListener('input', ()=> { settings.bg = bgColor.value; applyThemeToDOM(); saveSettings(); });
+  widgetColor.addEventListener('input', ()=> { settings.widgetColor = widgetColor.value; applyThemeToDOM(); saveSettings(); });
+  textColor.addEventListener('input', ()=> { settings.text = textColor.value; applyThemeToDOM(); saveSettings(); });
+  dateFormat.addEventListener('change', ()=> { settings.dateFormat = dateFormat.value; saveSettings(); renderTasks(); updateWidgetFromNext(); });
+  perfMode.addEventListener('change', ()=> { settings.perfMode = perfMode.value; saveSettings(); startTicker(); });
+
+  // language
+  langSel.addEventListener('change', ()=> { settings.lang = langSel.value; saveSettings(); refreshI18n(); });
+
+  resetTheme.addEventListener('click', ()=> {
+    // reset defaults
+    settings = Object.assign(settings, {
+      font: 'Poppins',
+      accent: '#6ee7b7',
+      bg: '#071023',
+      widgetColor: '#0a0e1a',
+      text: '#e7f0ff',
+      dateFormat: 'ddmmyy',
+      perfMode: 'perf'
+    });
+    // update controls
+    fontSelect.value = settings.font;
+    accentColor.value = settings.accent;
+    bgColor.value = settings.bg;
+    widgetColor.value = settings.widgetColor;
+    textColor.value = settings.text;
+    dateFormat.value = settings.dateFormat;
+    perfMode.value = settings.perfMode;
+    applyThemeToDOM();
+    saveSettings();
+  });
+
+  clearData.addEventListener('click', ()=> {
+    if(confirm('Hapus semua data (tugas, coins, streak)?')) {
+      state = { tasks: [], coins: 0, streak: 0, widgetPos: null, widgetHidden: false };
+      saveState();
+      renderTasks();
+      updateTopStats();
+    }
+  });
+
+  // ---------- initial load ----------
+  function init() {
+    loadState();
+    loadSettings();
+    // merge safety
+    if(typeof state.coins === 'undefined') state.coins = 0;
+    if(typeof state.streak === 'undefined') state.streak = 0;
+    // apply settings to UI controls
+    fontSelect.value = settings.font || 'Poppins';
+    accentColor.value = settings.accent || '#6ee7b7';
+    bgColor.value = settings.bg || '#071023';
+    widgetColor.value = settings.widgetColor || '#0a0e1a';
+    textColor.value = settings.text || '#e7f0ff';
+    dateFormat.value = settings.dateFormat || 'ddmmyy';
+    perfMode.value = settings.perfMode || 'perf';
+    settings.lang = settings.lang || 'id';
+    langSel.value = settings.lang;
+
+    applyThemeToDOM();
+    refreshI18n();
+    renderTasks();
+    updateTopStats();
+    restoreWidgetPos();
+    addDragHandlers();
+    startTicker();
+    // show/hide widget by saved hidden flag
+    if(settings.widgetHidden) floating.style.display = 'none';
+  }
+
+  // ---------- initial touch: show/hide behavior ----------
+  qs('#hideWidgetBtn').addEventListener('click', () => {
+    settings.widgetHidden = true;
+    floating.style.display = 'none';
+    saveSettings();
+  });
+
+  // allow clicking top stats to reset streak (secret)
+  topStats.addEventListener('dblclick', ()=> {
+    if(confirm('Reset streak ke 0?')){ state.streak = 0; saveState(); updateTopStats(); }
+  });
+
+  // ---------- allow Enter key to add -->
+  titleInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addTaskFromInput(); });
+  deadlineInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addTaskFromInput(); });
+  durationInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') addTaskFromInput(); });
+
+  // ---------- respond to window resize: clamp widget pos if offscreen ----------
+  window.addEventListener('resize', ()=> {
+    if(!state.widgetPos) return;
+    const w = floating.offsetWidth;
+    const h = floating.offsetHeight;
+    // parse px
+    const left = parseInt((state.widgetPos.left || '0').replace('px','')) || 0;
+    const top = parseInt((state.widgetPos.top || '0').replace('px','')) || 0;
+    const maxX = Math.max(8, window.innerWidth - w - 8);
+    const maxY = Math.max(8, window.innerHeight - h - 8);
+    const clampedLeft = Math.min(maxX, Math.max(8, left));
+    const clampedTop = Math.min(maxY, Math.max(8, top));
+    floating.style.left = clampedLeft + 'px';
+    floating.style.top = clampedTop + 'px';
+    state.widgetPos.left = floating.style.left;
+    state.widgetPos.top = floating.style.top;
+    saveState();
+  });
+
+  // ---------- public helpers ----------
+  function refreshUI() {
+    applyThemeToDOM();
+    refreshI18n();
+    renderTasks();
+    updateTopStats();
+    startTicker();
+  }
+
+  // ---------- run init ----------
+  init();
+
+  // ---------- expose some functions for console debugging ----------
+  window.KeepCount = {
+    state, settings, saveState, saveSettings, refreshUI
+  };
+
+})();
+</script>
+</body>
+</html>
